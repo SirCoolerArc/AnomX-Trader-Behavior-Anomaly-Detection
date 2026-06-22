@@ -1,0 +1,132 @@
+# AnomX — Trader Behavior Anomaly Detection Engine
+
+> My submission repository for **Seasons of Code (SOC) 2026**, Web & Coding Club,
+> IIT Bombay — project **AnomX**, mentored by **Sugandh Kumar**.
+
+AnomX is a beginner-friendly but industry-style project that builds an
+end-to-end anomaly detection system for suspicious trading and user behaviour.
+The full programme spans 10 weeks (synthetic data → feature engineering →
+classical ML → deep learning → streaming → FastAPI serving). **This repository
+covers the midterm deliverables, Weeks 1–4.**
+
+---
+
+## Repository Structure
+
+```
+AnomX/
+├── README.md                  ← you are here (midterm overview)
+├── requirements.txt
+├── configs/
+│   └── config.yaml            # seed, dataset size, rolling windows, paths
+├── week_1-2/
+│   └── README.md              # Python, Git, Pandas/NumPy & anomaly-detection foundations
+├── week3/
+│   ├── README.md
+│   ├── generate_events.py     # synthetic event generator
+│   └── events.csv             # generated dataset (50,000 events)
+└── week4/
+    ├── README.md
+    ├── feature_engineering.py # raw events → behavioural features
+    ├── eda.py                 # exploratory data analysis → plots
+    ├── features.csv           # engineered dataset (54 columns)
+    └── plots/                 # saved EDA figures
+```
+
+Weeks 1 and 2 are combined into one folder: my Python/Git foundations were
+already in place, so (with the mentor's go-ahead) that folder is a written
+foundations report and the hands-on code starts at Week 3.
+
+## Quick Start
+
+```bash
+pip install -r requirements.txt
+
+python week3/generate_events.py        # -> week3/events.csv
+python week4/feature_engineering.py    # -> week4/features.csv
+python week4/eda.py                     # -> week4/plots/*.png + console observations
+```
+
+All scripts are standalone and resolve paths from `configs/config.yaml`, so they
+run from any working directory.
+
+---
+
+## Week 1–2 : Python, Git & Foundations
+*(full report in [`week_1-2/`](week_1-2/README.md))*
+
+- **Python basics** — types, control flow, functions, modules, file I/O, and
+  seeded randomness (`random` / `numpy.random`) for reproducible data.
+- **Git & GitHub** — `init`, logical commits, remotes, push, `.gitignore`, and
+  why a clean, meaningful commit history matters.
+- **Pandas & NumPy** — `DataFrame`, `groupby`, `rolling`, `diff/shift/transform`,
+  `merge`, `value_counts`, `corr`; NumPy random distributions for realistic data.
+- **Anomaly detection** — finding rare deviations from "normal", where normal is
+  defined **per user**; the data is heavily imbalanced (~5–6% anomalous).
+- **Project overview** — the end-to-end AnomX pipeline and the midterm scope.
+- **Documentation practices** — a README per folder, docstrings, one central
+  config instead of scattered magic numbers.
+
+## Week 3 : Event Generation
+*(details in [`week3/`](week3/README.md))*
+
+A synthetic dataset is generated through the pipeline
+**User Profiles → Normal Events → Anomaly Injection → CSV**. Six event types
+(login, trade, deposit, withdrawal, session, kyc_change) are produced around each
+user's baseline, and **10 distinct anomaly patterns** are injected (ip_hopper,
+wash_trader, deposit_withdrawal_cycler, bot_trader, structurer, brute_forcer,
+dormant_withdrawer, consistent_winner, device_switcher, kyc_manipulator), each
+mapping to a real fraud signal.
+
+**My generated dataset:** 50,000 events, 1,000 users (50 anomalous), 31 columns.
+Event mix — trade 17,426 · login 11,045 · deposit 7,598 · session 6,024 ·
+withdrawal 5,071 · kyc_change 2,836.
+
+## Week 4 : Feature Engineering & EDA
+*(details in [`week4/`](week4/README.md))*
+
+Raw events are enriched with **23 behavioural features** (31 → 54 columns) across
+six families: time-delta, rolling-window, burst-count, login-anomaly,
+deposit/withdrawal ratio, and per-user z-scores. A full EDA (7 saved plots +
+written observations) confirms the signals separate normal from anomalous
+behaviour.
+
+**Key observations**
+- Anomalous events: 2,885 / 50,000 (**5.77%**) — realistically imbalanced.
+- Mean trade volume: **15,278 (normal) vs 46,827 (anomalous)** — ~3× higher.
+- Strongest correlations with the anomaly label: trade_volume (0.26),
+  burst_count (0.21), pnl (0.18), amount (0.16) — no single feature is decisive,
+  motivating an actual model in Week 5.
+- **Bug I caught & fixed:** `withdrawal_to_deposit_ratio` was exploding to ~10^12
+  for withdrawals with no prior deposit (epsilon-division), making normal users
+  look suspicious. After fixing it (no-deposit baseline → ratio 0), the top
+  offenders became genuine `kyc_manipulator` anomalies and the feature's
+  correlation with the label flipped from −0.007 to +0.057.
+
+---
+
+## Tech Stack
+
+Python · Pandas · NumPy · Matplotlib · Seaborn · PyYAML
+*(Weeks 5–10 will add Scikit-learn, PyTorch, Kafka/Redpanda, FastAPI.)*
+
+## Roadmap (and where this submission sits)
+
+| Weeks | Topic | Status |
+|---|---|---|
+| 1–2 | Python, Git, Pandas, foundations | ✅ documented |
+| 3 | Synthetic event generation | ✅ done |
+| 4 | Feature engineering & EDA | ✅ done |
+| 5–6 | Isolation Forest / LOF, evaluation | ⏳ next |
+| 7–8 | LSTM / Autoencoders | planned |
+| 9 | Kafka / streaming | planned |
+| 10 | FastAPI, integration, demo | planned |
+
+---
+
+**Mentor:** Sugandh Kumar · **Resource repo:**
+https://github.com/Sugandh-vI/AnomX_SOC_2026
+
+The Week 3–4 scripts are adapted from the mentor's resource repo: I made them
+standalone/runnable (the originals depended on files not shipped in that repo)
+and generated all datasets and plots myself.
