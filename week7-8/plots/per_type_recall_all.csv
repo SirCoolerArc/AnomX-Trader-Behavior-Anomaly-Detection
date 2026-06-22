@@ -1,0 +1,11 @@
+,IsolationForest,LOF,LSTM-AE
+bot_trader,1.0,1.0,0.6666666666666666
+brute_forcer,1.0,1.0,0.75
+consistent_winner,1.0,1.0,0.75
+deposit_withdrawal_cycler,0.5,1.0,1.0
+device_switcher,0.0,1.0,0.0
+dormant_withdrawer,1.0,1.0,1.0
+ip_hopper,1.0,1.0,0.6
+kyc_manipulator,1.0,1.0,0.6
+structurer,0.14285714285714285,0.42857142857142855,0.14285714285714285
+wash_trader,1.0,1.0,0.8571428571428571

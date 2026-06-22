@@ -12,3 +12,14 @@ data:
 features:
   rolling_windows: [5, 10]        # window sizes (in events) for rolling stats
   z_score_threshold: 3.0          # |z| above this flags a statistical outlier
+
+modeling:
+  user_features_path: "data/user_features.csv"
+  random_seed: 42
+  # LSTM autoencoder
+  seq_len: 40              # events per user sequence (pad/truncate)
+  ae_hidden: 32
+  ae_latent: 16
+  ae_epochs: 40
+  ae_batch_size: 64
+  ae_lr: 0.001

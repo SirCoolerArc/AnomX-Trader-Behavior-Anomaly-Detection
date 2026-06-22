@@ -103,12 +103,41 @@ behaviour.
   offenders became genuine `kyc_manipulator` anomalies and the feature's
   correlation with the label flipped from −0.007 to +0.057.
 
+## Week 5–6 : Classical Anomaly Detection
+*(details in [`week5-6/`](week5-6/README.md))*
+
+Event features are aggregated into a **per-user profile table** (1,000 users,
+38 features), then scored by **Isolation Forest** and **LOF** — both
+unsupervised (labels used only for evaluation). Detecting the 50 hidden
+fraudulent users:
+
+| Model | PR-AUC | ROC-AUC | recall@50 |
+|---|---|---|---|
+| **LOF** | **0.971** | **0.998** | **0.92** |
+| Isolation Forest | 0.844 | 0.981 | 0.72 |
+
+LOF catches **9 of 10 anomaly types at perfect recall**; the lone blind spot is
+**structurers** (0.43) — fraud that hides *just under* thresholds and barely
+deviates on aggregate statistics.
+
+## Week 7–8 : Deep Sequence Modeling
+*(details in [`week7-8/`](week7-8/README.md))*
+
+An **LSTM autoencoder** trained on **normal users only** flags anomalies by
+reconstruction error (worst-timestep). The honest result: it **loses** to the
+classical baseline (PR-AUC **0.605** vs LOF's 0.971) — and stays there even
+after tuning epochs and capacity. The anomalies are largely point/aggregate
+patterns that a density method captures directly, so the simpler model wins.
+But the AE earns one narrow victory: it catches **deposit-withdrawal cyclers
+perfectly (1.00, vs Isolation Forest's 0.50)** — the inherently *sequential*
+fraud an LSTM is built to model.
+
 ---
 
 ## Tech Stack
 
-Python · Pandas · NumPy · Matplotlib · Seaborn · PyYAML
-*(Weeks 5–10 will add Scikit-learn, PyTorch, Kafka/Redpanda, FastAPI.)*
+Python · Pandas · NumPy · Scikit-learn · PyTorch · Matplotlib · Seaborn · PyYAML
+*(Weeks 9–10 will add Kafka/Redpanda and FastAPI.)*
 
 ## Roadmap (and where this submission sits)
 
@@ -117,8 +146,8 @@ Python · Pandas · NumPy · Matplotlib · Seaborn · PyYAML
 | 1–2 | Python, Git, Pandas, foundations | ✅ documented |
 | 3 | Synthetic event generation | ✅ done |
 | 4 | Feature engineering & EDA | ✅ done |
-| 5–6 | Isolation Forest / LOF, evaluation | ⏳ next |
-| 7–8 | LSTM / Autoencoders | planned |
+| 5–6 | Isolation Forest / LOF, evaluation | ✅ done |
+| 7–8 | LSTM autoencoder, sequence modeling | ✅ done |
 | 9 | Kafka / streaming | planned |
 | 10 | FastAPI, integration, demo | planned |
 
