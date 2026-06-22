@@ -124,9 +124,6 @@ Python · Pandas · NumPy · Matplotlib · Seaborn · PyYAML
 
 ---
 
-**Mentor:** Sugandh Kumar · **Resource repo:**
-https://github.com/Sugandh-vI/AnomX_SOC_2026
-
 The Week 3–4 scripts are adapted from the mentor's resource repo: I made them
 standalone/runnable (the originals depended on files not shipped in that repo)
 and generated all datasets and plots myself.
