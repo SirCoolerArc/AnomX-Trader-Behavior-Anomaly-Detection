@@ -7,7 +7,8 @@ AnomX is a beginner-friendly but industry-style project that builds an
 end-to-end anomaly detection system for suspicious trading and user behaviour.
 The full programme spans 10 weeks (synthetic data → feature engineering →
 classical ML → deep learning → streaming → FastAPI serving). **This repository
-covers the midterm deliverables, Weeks 1–4.**
+covers Weeks 1–8** — through the classical-vs-deep modeling benchmark. The
+midterm deliverables (Weeks 1–4) are a subset.
 
 ---
 
@@ -15,22 +16,39 @@ covers the midterm deliverables, Weeks 1–4.**
 
 ```
 AnomX/
-├── README.md                  ← you are here (midterm overview)
+├── README.md                  ← you are here (project overview)
 ├── requirements.txt
 ├── configs/
-│   └── config.yaml            # seed, dataset size, rolling windows, paths
+│   └── config.yaml            # seed, dataset size, rolling windows, modeling params
+├── common/                    # shared across the modeling weeks
+│   ├── io.py                  # config/path helpers
+│   ├── build_user_features.py # events → per-user profile table
+│   └── metrics.py             # PR-AUC, ROC-AUC, recall@k, per-type recall
+├── data/                      # generated per-user table, sequences, model scores
 ├── week_1-2/
 │   └── README.md              # Python, Git, Pandas/NumPy & anomaly-detection foundations
 ├── week3/
 │   ├── README.md
 │   ├── generate_events.py     # synthetic event generator
 │   └── events.csv             # generated dataset (50,000 events)
-└── week4/
+├── week4/
+│   ├── README.md
+│   ├── feature_engineering.py # raw events → behavioural features
+│   ├── eda.py                 # exploratory data analysis → plots
+│   ├── features.csv           # engineered dataset (54 columns)
+│   └── plots/                 # saved EDA figures
+├── week5-6/
+│   ├── README.md
+│   ├── train_classical.py     # Isolation Forest + LOF (unsupervised)
+│   ├── evaluate.py            # PR-AUC / recall@k / per-type recall + plots
+│   └── plots/
+└── week7-8/
     ├── README.md
-    ├── feature_engineering.py # raw events → behavioural features
-    ├── eda.py                 # exploratory data analysis → plots
-    ├── features.csv           # engineered dataset (54 columns)
-    └── plots/                 # saved EDA figures
+    ├── build_sequences.py     # per-user event sequences
+    ├── lstm_autoencoder.py    # LSTM encoder→decoder
+    ├── train_ae.py            # trains on normal users only
+    ├── evaluate_ae.py         # unified IsoForest vs LOF vs LSTM-AE comparison
+    └── plots/
 ```
 
 Weeks 1 and 2 are combined into one folder: my Python/Git foundations were
@@ -42,9 +60,17 @@ foundations report and the hands-on code starts at Week 3.
 ```bash
 pip install -r requirements.txt
 
+# Weeks 3–4: data + features
 python week3/generate_events.py        # -> week3/events.csv
 python week4/feature_engineering.py    # -> week4/features.csv
-python week4/eda.py                     # -> week4/plots/*.png + console observations
+python week4/eda.py                     # -> week4/plots/*.png + observations
+
+# Weeks 5–8: modeling
+python -m common.build_user_features    # -> data/user_features.csv
+python "week5-6/evaluate.py"            # Isolation Forest + LOF + metrics
+python "week7-8/build_sequences.py"    # -> data/sequences.npz
+python "week7-8/train_ae.py"           # train LSTM autoencoder
+python "week7-8/evaluate_ae.py"        # unified model comparison
 ```
 
 All scripts are standalone and resolve paths from `configs/config.yaml`, so they
