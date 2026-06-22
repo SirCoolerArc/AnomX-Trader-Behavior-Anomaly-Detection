@@ -56,10 +56,16 @@ def train_and_score():
             log("train_ae", f"epoch {ep:3d}  loss={ep_loss:.5f}")
 
     # Per-user reconstruction error over ALL users = anomaly score.
+    # Score = the single worst-reconstructed timestep (max over time of the
+    # per-timestep mean-squared error). A fraudulent burst is often one
+    # anomalous moment in an otherwise normal sequence, so the worst timestep
+    # separates anomalies slightly better than averaging error across the
+    # whole sequence (which dilutes that spike).
     model.eval()
     with torch.no_grad():
         recon = model(X_t)
-        err = ((recon - X_t) ** 2).mean(dim=(1, 2)).numpy()
+        per_step_mse = ((recon - X_t) ** 2).mean(dim=2)   # (N, T)
+        err = per_step_mse.max(dim=1).values.numpy()       # (N,)
 
     np.savez(SCORES_PATH, scores=err, y=y, users=users)
     log("train_ae", f"Saved scores -> {SCORES_PATH}. "
