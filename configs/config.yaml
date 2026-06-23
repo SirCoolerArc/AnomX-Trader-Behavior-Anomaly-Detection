@@ -23,3 +23,12 @@ modeling:
   ae_epochs: 40
   ae_batch_size: 64
   ae_lr: 0.001
+
+streaming:
+  bootstrap_servers: "localhost:19092"
+  events_topic: "events"
+  alerts_topic: "alerts"
+  source_path: "week4/features.csv"     # engineered per-event stream
+  replay_delay_sec: 0.0                  # >0 to watch the stream live
+  anomaly_threshold: 0.65                # IsoForest anomaly score cutoff (tuned later)
+  artifacts_dir: "week9/artifacts"
