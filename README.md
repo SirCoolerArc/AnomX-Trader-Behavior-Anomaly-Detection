@@ -7,7 +7,7 @@ AnomX is a beginner-friendly but industry-style project that builds an
 end-to-end anomaly detection system for suspicious trading and user behaviour.
 The full programme spans 10 weeks (synthetic data → feature engineering →
 classical ML → deep learning → streaming → FastAPI serving). **This repository
-covers Weeks 1–8** — through the classical-vs-deep modeling benchmark. The
+covers Weeks 1–9** — through the real-time streaming detection pipeline. The
 midterm deliverables (Weeks 1–4) are a subset.
 
 ---
@@ -18,8 +18,9 @@ midterm deliverables (Weeks 1–4) are a subset.
 AnomX/
 ├── README.md                  ← you are here (project overview)
 ├── requirements.txt
+├── docker-compose.yml          # Redpanda (Kafka) broker for Week 9 streaming
 ├── configs/
-│   └── config.yaml            # seed, dataset size, rolling windows, modeling params
+│   └── config.yaml            # seed, dataset size, rolling windows, modeling + streaming params
 ├── common/                    # shared across the modeling weeks
 │   ├── io.py                  # config/path helpers
 │   ├── build_user_features.py # events → per-user profile table
@@ -42,13 +43,20 @@ AnomX/
 │   ├── train_classical.py     # Isolation Forest + LOF (unsupervised)
 │   ├── evaluate.py            # PR-AUC / recall@k / per-type recall + plots
 │   └── plots/
-└── week7-8/
+├── week7-8/
+│   ├── README.md
+│   ├── build_sequences.py     # per-user event sequences
+│   ├── lstm_autoencoder.py    # LSTM encoder→decoder
+│   ├── train_ae.py            # trains on normal users only
+│   ├── evaluate_ae.py         # unified IsoForest vs LOF vs LSTM-AE comparison
+│   └── plots/
+└── week9/
     ├── README.md
-    ├── build_sequences.py     # per-user event sequences
-    ├── lstm_autoencoder.py    # LSTM encoder→decoder
-    ├── train_ae.py            # trains on normal users only
-    ├── evaluate_ae.py         # unified IsoForest vs LOF vs LSTM-AE comparison
-    └── plots/
+    ├── export_model.py        # persist served IsolationForest + scaler
+    ├── producer.py            # replay events → Kafka 'events' topic
+    ├── consumer.py            # stateful real-time scoring → 'alerts' topic
+    ├── run_demo.py            # end-to-end streaming demo + overlap report
+    └── artifacts/             # model.joblib, scaler.joblib, feature_cols.json
 ```
 
 Weeks 1 and 2 are combined into one folder: my Python/Git foundations were
@@ -158,12 +166,26 @@ But the AE earns one narrow victory: it catches **deposit-withdrawal cyclers
 perfectly (1.00, vs Isolation Forest's 0.50)** — the inherently *sequential*
 fraud an LSTM is built to model.
 
+## Week 9 : Real-Time Streaming Pipeline
+*(details in [`week9/`](week9/README.md))*
+
+A **Redpanda (Kafka-compatible) broker** streams events through a **stateful
+consumer** that scores each event in real time against a served IsolationForest
+and emits **explainable alerts**. The served model is IsolationForest, not the
+better-offline LOF — LOF can't score new points, so this is the deployable
+choice (an honest offline-best vs online-servable tradeoff). A stateful
+per-user aggregator reproduces the offline features **exactly** (0.000% parity).
+
+Streaming all 50,000 events at the tuned threshold: **~0.93 alert precision**
+(≈2 false positives), catching 25 of 50 fraudsters live — and each alert names
+the contributing features (e.g. `failed_attempts` → brute-forcer,
+`click_rate_per_min` → bot).
+
 ---
 
 ## Tech Stack
 
-Python · Pandas · NumPy · Scikit-learn · PyTorch · Matplotlib · Seaborn · PyYAML
-*(Weeks 9–10 will add Kafka/Redpanda and FastAPI.)*
+Python · Pandas · NumPy · Scikit-learn · PyTorch · Kafka/Redpanda · Matplotlib · Seaborn · PyYAML
 
 ## Roadmap (and where this submission sits)
 
@@ -174,7 +196,7 @@ Python · Pandas · NumPy · Scikit-learn · PyTorch · Matplotlib · Seaborn ·
 | 4 | Feature engineering & EDA | ✅ done |
 | 5–6 | Isolation Forest / LOF, evaluation | ✅ done |
 | 7–8 | LSTM autoencoder, sequence modeling | ✅ done |
-| 9 | Kafka / streaming | planned |
+| 9 | Kafka / Redpanda real-time streaming | ✅ done |
 | 10 | FastAPI, integration, demo | planned |
 
 ---
