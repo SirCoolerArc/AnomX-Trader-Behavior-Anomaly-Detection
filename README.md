@@ -7,8 +7,8 @@ AnomX is a beginner-friendly but industry-style project that builds an
 end-to-end anomaly detection system for suspicious trading and user behaviour.
 The full programme spans 10 weeks (synthetic data → feature engineering →
 classical ML → deep learning → streaming → FastAPI serving). **This repository
-covers Weeks 1–9** — through the real-time streaming detection pipeline. The
-midterm deliverables (Weeks 1–4) are a subset.
+covers the complete programme, Weeks 1–10** — from synthetic data all the way to
+a live scoring API. The midterm deliverables (Weeks 1–4) are a subset.
 
 ---
 
@@ -181,11 +181,54 @@ Streaming all 50,000 events at the tuned threshold: **~0.93 alert precision**
 the contributing features (e.g. `failed_attempts` → brute-forcer,
 `click_rate_per_min` → bot).
 
+## Week 10 : FastAPI Serving Layer
+*(code in [`api/`](api/); model notes in [`model_notes.md`](model_notes.md))*
+
+A **FastAPI** service serves the trained model over HTTP. It loads the served
+IsolationForest once at startup (shared `ForexGuardScorer` in
+[`models/scorer.py`](models/scorer.py) — the same scorer the streaming consumer
+uses) and exposes:
+
+- **`GET /health`** → `{"status":"ok","model_loaded":true}` (HTTP 503 if the model
+  failed to load).
+- **`POST /score`** → send a user's 38 features; get back the anomaly score,
+  severity (CRITICAL/HIGH/MEDIUM/LOW, calibrated to training-score percentiles),
+  a verdict, plain-English **reasons**, and the top contributing features.
+- **`/docs`** → auto-generated interactive Swagger UI.
+
+Run it:
+```bash
+uvicorn api.main:app                 # then open http://127.0.0.1:8000/docs
+python api/test_client.py            # sample /health + /score call
+python -m pytest tests/test_api.py   # endpoint tests (health, score, 422, ordering)
+```
+
+A sample `POST /score` on a known fraudster returns `severity: CRITICAL`,
+`verdict: ANOMALY`, with reasons like *"Unusual profit/loss pattern"* and the
+top features that triggered it.
+
 ---
+
+## Repository layout (weekwise) ↔ the spec's functional folders
+
+This repo is organised **weekwise** (mentor-sanctioned), which maps onto the
+final spec's recommended functional layout as follows:
+
+| Spec's functional folder | This repo |
+|---|---|
+| `data/` (generation, features, EDA) | `week3/`, `week4/`, `common/build_user_features.py`, `data/` |
+| `models/` (IF, LSTM, scorer) | `week5-6/`, `week7-8/`, plus `models/` (scorer + re-export shims) |
+| `streaming/` (broker, producer, consumer) | `week9/`, `docker-compose.yml` |
+| `api/` (FastAPI serving) | `api/` |
+
+Notes: the Kafka topic is named **`events`** (the spec suggested `anomx-events`;
+own name, documented here). The LSTM autoencoder uses a **sequence length of 40
+events/user** (the spec suggested 10; 40 was chosen because the median user has
+~50 events, so a longer window uses more real history with minimal padding).
 
 ## Tech Stack
 
-Python · Pandas · NumPy · Scikit-learn · PyTorch · Kafka/Redpanda · Matplotlib · Seaborn · PyYAML
+Python · Pandas · NumPy · Scikit-learn · PyTorch · Kafka/Redpanda · FastAPI · Matplotlib · Seaborn · PyYAML
 
 ## Roadmap (and where this submission sits)
 
@@ -197,7 +240,7 @@ Python · Pandas · NumPy · Scikit-learn · PyTorch · Kafka/Redpanda · Matplo
 | 5–6 | Isolation Forest / LOF, evaluation | ✅ done |
 | 7–8 | LSTM autoencoder, sequence modeling | ✅ done |
 | 9 | Kafka / Redpanda real-time streaming | ✅ done |
-| 10 | FastAPI, integration, demo | planned |
+| 10 | FastAPI serving, integration, demo | ✅ done |
 
 ---
 
