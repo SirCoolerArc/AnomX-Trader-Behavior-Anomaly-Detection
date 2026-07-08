@@ -6,12 +6,17 @@ import numpy as np
 import pandas as pd
 from sklearn.preprocessing import StandardScaler
 
+import joblib
+
 from common.io import load_config, resolve, log
 
 CFG = load_config()
 EVENTS_PATH = resolve(CFG["data"]["processed_path"])
 SEQ_LEN = CFG["modeling"]["seq_len"]
 OUT_PATH = resolve("data/sequences.npz")
+# Where the LSTM artifacts live (the sequence scaler is one of them).
+ART_DIR = resolve("week7-8/artifacts")
+SCALER_PATH = ART_DIR / "lstm_scaler.pkl"
 
 # Numeric per-event features fed to the autoencoder.
 SEQ_FEATURES = [
@@ -27,7 +32,13 @@ def build():
     df = df.sort_values(["user_id", "timestamp"])
     for c in SEQ_FEATURES:
         df[c] = df[c].fillna(0.0)
-    df[SEQ_FEATURES] = StandardScaler().fit_transform(df[SEQ_FEATURES])
+    # Fit the sequence scaler and PERSIST it — the served LSTM must scale new
+    # events with the exact same statistics it trained on.
+    scaler = StandardScaler().fit(df[SEQ_FEATURES])
+    df[SEQ_FEATURES] = scaler.transform(df[SEQ_FEATURES])
+    ART_DIR.mkdir(parents=True, exist_ok=True)
+    joblib.dump(scaler, SCALER_PATH)
+    log("sequences", f"Saved sequence scaler -> {SCALER_PATH}")
 
     users, seqs, labels = [], [], []
     for uid, g in df.groupby("user_id"):
