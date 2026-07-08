@@ -32,3 +32,13 @@ streaming:
   replay_delay_sec: 0.0                  # >0 to watch the stream live
   anomaly_threshold: 0.62                # IsoForest anomaly score cutoff (tuned: ~0.93 precision / 0.50 recall)
   artifacts_dir: "week9/artifacts"
+
+serving:
+  # Severity cutoffs on the served IsolationForest anomaly score (higher = more
+  # anomalous). Calibrated from the training-score distribution:
+  # p90=0.437, p95=0.460, p99=0.646  (see model_notes.md).
+  severity_critical: 0.60    # ~ p99  -> CRITICAL
+  severity_high:     0.46    # ~ p95  -> HIGH
+  severity_medium:   0.437   # ~ p90  -> MEDIUM
+  # score below severity_medium -> LOW
+  is_anomaly_threshold: 0.46 # is_anomaly == severity >= HIGH
