@@ -3,40 +3,20 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import json
-import joblib
 import numpy as np
 from kafka import KafkaConsumer, KafkaProducer
 
 from common.io import load_config, resolve, log
 from common.online_features import UserAggregator
+from models.scorer import ForexGuardScorer
 
 CFG = load_config()
 S = CFG["streaming"]
-ART = resolve(S["artifacts_dir"])
-
-
-def load_artifacts():
-    model = joblib.load(ART / "model.joblib")
-    scaler = joblib.load(ART / "scaler.joblib")
-    feat_cols = json.loads((ART / "feature_cols.json").read_text())
-    return model, scaler, feat_cols
-
-
-def anomaly_score(model, scaler, vec):
-    Xs = scaler.transform(np.array(vec, dtype=float).reshape(1, -1))
-    return float(-model.score_samples(Xs)[0])
-
-
-def top_contributors(feat_cols, vec, scaler, k=3):
-    """The features furthest above this user's training-set mean (in std units)."""
-    z = (np.array(vec, dtype=float) - scaler.mean_) / np.sqrt(scaler.var_ + 1e-9)
-    idx = np.argsort(z)[::-1][:k]
-    return [(feat_cols[i], round(float(z[i]), 2)) for i in idx]
 
 
 def main(max_events=None):
-    model, scaler, feat_cols = load_artifacts()
-    agg = UserAggregator(feat_cols)
+    scorer = ForexGuardScorer()
+    agg = UserAggregator(scorer.feature_cols)
     consumer = KafkaConsumer(
         S["events_topic"],
         bootstrap_servers=S["bootstrap_servers"],
@@ -55,17 +35,18 @@ def main(max_events=None):
     for msg in consumer:
         event = msg.value
         uid = agg.update(event)
-        score = anomaly_score(model, scaler, agg.vector(uid))
+        vec = np.array(agg.vector(uid), dtype=float)
+        score = scorer.anomaly_score(vec)
         if score > thr and uid not in alerted:
             alerted.add(uid)
-            alert = {
-                "user_id": uid,
-                "score": round(score, 4),
-                "triggered_on_event": event.get("event_type"),
-                "top_features": top_contributors(feat_cols, agg.vector(uid), scaler),
-            }
-            producer.send(S["alerts_topic"], value=alert)
-            log("ALERT", json.dumps(alert))
+            result = scorer.score(
+                {c: v for c, v in zip(scorer.feature_cols, vec)},
+                user_id=uid, event_type=event.get("event_type"))
+            producer.send(S["alerts_topic"], value=result)
+            log("ALERT", json.dumps({"user_id": uid,
+                                     "score": result["anomaly_score"],
+                                     "severity": result["severity"],
+                                     "reasons": result["reasons"]}))
         n += 1
         if max_events and n >= max_events:
             break
