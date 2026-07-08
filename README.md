@@ -211,20 +211,33 @@ top features that triggered it.
 
 ## Repository layout (weekwise) ↔ the spec's functional folders
 
-This repo is organised **weekwise** (mentor-sanctioned), which maps onto the
-final spec's recommended functional layout as follows:
+The core work is organised **weekwise** (mentor-sanctioned). The spec's
+recommended functional folders (`data/`, `models/`, `streaming/`, `api/`) all
+exist too: `models/` and `api/` hold real code, while `data/` and `streaming/`
+expose the spec-named entry points as thin re-export shims onto the weekwise
+implementation (so the pipeline is reachable under either layout, with no
+duplicated logic).
 
 | Spec's functional folder | This repo |
 |---|---|
-| `data/` (generation, features, EDA) | `week3/`, `week4/`, `common/build_user_features.py`, `data/` |
-| `models/` (IF, LSTM, scorer) | `week5-6/`, `week7-8/`, plus `models/` (scorer + re-export shims) |
-| `streaming/` (broker, producer, consumer) | `week9/`, `docker-compose.yml` |
-| `api/` (FastAPI serving) | `api/` |
+| `data/generate_dataset.py`, `data/feature_engineering.py` | shims → `week3/generate_events.py`, `week4/feature_engineering.py` |
+| `models/isolation_forest.py`, `lstm_autoencoder.py`, `scorer.py` | real code (`scorer.py`) + shims → `week5-6/`, `week7-8/` |
+| `streaming/producer.py`, `consumer.py`, `stream_config.py` | shims → `week9/producer.py`, `consumer.py` + shared config |
+| `api/main.py`, `schemas.py`, `test_client.py` | real code |
+
+**Model artifacts** are **committed** (not gitignored): `models/isolation_forest.pkl`
+(fitted scaler+model pipeline), `week9/artifacts/{model.joblib, scaler.joblib,
+feature_cols.json}` (the served IsolationForest the API/consumer load), and
+`week7-8/artifacts/{lstm_autoencoder.pt, lstm_scaler.pkl, lstm_threshold.pkl}`
+(the LSTM autoencoder). They are small, and committing them lets the API and
+streaming layer run immediately without a training step — everything is also
+fully reproducible via the scripts above.
 
 Notes: the Kafka topic is named **`events`** (the spec suggested `anomx-events`;
-own name, documented here). The LSTM autoencoder uses a **sequence length of 40
-events/user** (the spec suggested 10; 40 was chosen because the median user has
-~50 events, so a longer window uses more real history with minimal padding).
+own name, documented here and aliased in `streaming/stream_config.py`). The LSTM
+autoencoder uses a **sequence length of 40 events/user** (the spec suggested 10;
+40 was chosen because the median user has ~50 events, so a longer window uses more
+real history with minimal padding).
 
 ## Tech Stack
 
