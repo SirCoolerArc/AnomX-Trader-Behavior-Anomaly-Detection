@@ -3,6 +3,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import importlib.util
 
+import joblib
 import numpy as np
 import torch
 from torch.utils.data import DataLoader, TensorDataset
@@ -17,6 +18,10 @@ CFG = load_config()
 M = CFG["modeling"]
 torch.manual_seed(M["random_seed"]); np.random.seed(M["random_seed"])
 SCORES_PATH = resolve("data/ae_scores.npz")
+# LSTM serving artifacts (alongside the sequence scaler saved by build_sequences).
+ART_DIR = resolve("week7-8/artifacts")
+WEIGHTS_PATH = ART_DIR / "lstm_autoencoder.pt"
+THRESHOLD_PATH = ART_DIR / "lstm_threshold.pkl"
 
 
 def load():
@@ -68,8 +73,25 @@ def train_and_score():
         err = per_step_mse.max(dim=1).values.numpy()       # (N,)
 
     np.savez(SCORES_PATH, scores=err, y=y, users=users)
+
+    # --- Persist the served-LSTM artifacts (spec: .pt weights + threshold) ---
+    # Threshold = 95th percentile of the reconstruction error over all users, i.e.
+    # "flag the worst ~5%". A percentile operating point adapts to the model's own
+    # error scale rather than a hard-coded constant (see model_notes.md).
+    threshold = float(np.percentile(err, 95))
+    ART_DIR.mkdir(parents=True, exist_ok=True)
+    torch.save(model.state_dict(), WEIGHTS_PATH)
+    joblib.dump({"threshold": threshold,
+                 "seq_len": X.shape[1],
+                 "n_features": X.shape[2],
+                 "hidden": M["ae_hidden"],
+                 "latent": M["ae_latent"]},
+                THRESHOLD_PATH)
+
     log("train_ae", f"Saved scores -> {SCORES_PATH}. "
                     f"first_loss={losses[0]:.5f} last_loss={losses[-1]:.5f}")
+    log("train_ae", f"Saved LSTM weights -> {WEIGHTS_PATH}")
+    log("train_ae", f"Saved threshold ({threshold:.5f}, p95) -> {THRESHOLD_PATH}")
     return losses, err, y
 
 
