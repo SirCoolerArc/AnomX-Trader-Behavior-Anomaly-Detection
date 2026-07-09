@@ -4,6 +4,9 @@ CLAUDE.md
 # Internal design docs
 docs/
 
+# Personal interview-prep study guide (all Guide.* files — not for submission)
+Guide.*
+
 # Python
 __pycache__/
 *.py[cod]
